@@ -30,3 +30,22 @@ def test_decoder(checkpoint):
     last = engine.model.batch(ids[-1:], [3], pages[-1:])
     torch.testing.assert_close(last[0], expected[-1], atol=2e-6, rtol=1e-5)
     assert engine.generate(ids, 1) == [expected[-1].argmax().item()]
+
+
+def test_continuous_batch(checkpoint):
+    path, _ = checkpoint
+    engine = Engine(path, page_size=2, num_pages=6, step_tokens=3)
+    prompts = [[2, 3, 7, 1], [3], [9, 11]]
+    expected = [engine.generate(p, 4) for p in prompts]
+    ids = [engine.submit(prompts[0], 4)]
+    assert not engine.step()
+    ids.extend(engine.submit(p, 4) for p in prompts[1:])
+    outputs = {key: [] for key in ids}
+    while engine.active or engine.waiting:
+        for event in engine.step():
+            outputs[event.request_id].append(event.token_id)
+    assert list(outputs.values()) == expected
+    key = engine.submit(prompts[0], 4)
+    engine.step()
+    engine.cancel(key)
+    assert len(set(engine.free)) == 6 and engine.reserved == 0

@@ -1,22 +1,104 @@
+from collections import deque
+from dataclasses import dataclass, field
+from itertools import count
+
 from .model import Decoder
 
 
+@dataclass
+class Request:
+    prompt: list[int]
+    budget: int
+    reservation: int
+    pages: list[int] = field(default_factory=list)
+    output: list[int] = field(default_factory=list)
+    cursor: int = 0
+
+
+@dataclass(frozen=True)
+class Token:
+    request_id: int
+    token_id: int
+    finished: bool
+
+
 class Engine:
-    def __init__(self, directory, **options):
+    def __init__(self, directory, step_tokens=128, **options):
+        if step_tokens < 1:
+            raise ValueError("step_tokens must be positive")
         self.model = Decoder(directory, **options)
+        self.step_tokens = step_tokens
+        self.free = list(range(self.model.num_pages))
+        self.waiting = deque()
+        self.active = {}
+        self.ids = count()
+        self.reserved = 0
+
+    def submit(self, prompt, max_new_tokens=32):
+        prompt = list(prompt)
+        if not prompt or max_new_tokens < 1 or len(prompt) + max_new_tokens - 1 > self.model.limit:
+            raise ValueError("prompt and generation budget must fit the context")
+        if any(t < 0 or t >= self.model.config["vocab_size"] for t in prompt):
+            raise ValueError("invalid token id")
+        page_size = self.model.page_size
+        reservation = (len(prompt) + max_new_tokens - 2) // page_size + 1
+        key = next(self.ids)
+        self.waiting.append((key, Request(prompt, max_new_tokens, reservation)))
+        return key
+
+    def cancel(self, key):
+        request = self.active.pop(key, None)
+        if request is None:
+            self.waiting = deque(item for item in self.waiting if item[0] != key)
+        else:
+            self.free.extend(request.pages)
+            self.reserved -= request.reservation
+
+    def step(self):
+        while self.waiting:
+            key, request = self.waiting[0]
+            if self.reserved + request.reservation > self.model.num_pages:
+                break
+            self.waiting.popleft()
+            self.active[key] = request
+            self.reserved += request.reservation
+
+        tokens, positions, tables, chunks = [], [], [], []
+        for key, req in self.active.items():
+            available = self.step_tokens - len(tokens)
+            if not available:
+                break
+            chunk = req.prompt[req.cursor:req.cursor + available] or req.output[-1:]
+            end = req.cursor + len(chunk)
+            while len(req.pages) * self.model.page_size < end:
+                req.pages.append(self.free.pop())
+            tokens.extend(chunk)
+            positions.extend(range(req.cursor, end))
+            tables.extend([req.pages] * len(chunk))
+            chunks.append((key, end, len(tokens) - 1))
+        if not tokens:
+            return []
+        next_ids = self.model.batch(tokens, positions, tables).argmax(-1).tolist()
+        events = []
+        for key, end, row in chunks:
+            req = self.active[key]
+            req.cursor = end
+            if end >= len(req.prompt):
+                token = next_ids[row]
+                req.output.append(token)
+                finished = token == self.model.config.get("eos_token_id") or len(req.output) == req.budget
+                events.append(Token(key, token, finished))
+                if finished:
+                    self.cancel(key)
+                    continue
+            self.active[key] = self.active.pop(key)
+        return events
 
     def generate(self, prompt, max_new_tokens=32):
-        if not prompt or len(prompt) + max_new_tokens > self.model.limit:
-            raise ValueError("prompt and output must fit the context")
-        pages = list(range(self.model.num_pages))
-        ids = list(prompt)
-        positions = list(range(len(ids)))
+        if self.active or self.waiting:
+            raise RuntimeError("use step() to drain outstanding requests first")
+        self.submit(prompt, max_new_tokens)
         output = []
-        for _ in range(max_new_tokens):
-            logits = self.model.batch(ids, positions, [pages] * len(ids))
-            token = logits[-1].argmax().item()
-            output.append(token)
-            if token == self.model.config.get("eos_token_id"):
-                break
-            ids, positions = [token], [positions[-1] + 1]
+        while self.active or self.waiting:
+            output.extend(event.token_id for event in self.step())
         return output
