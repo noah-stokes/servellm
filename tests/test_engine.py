@@ -49,3 +49,13 @@ def test_continuous_batch(checkpoint):
     engine.step()
     engine.cancel(key)
     assert len(set(engine.free)) == 6 and engine.reserved == 0
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+def test_cuda(checkpoint):
+    path, reference = checkpoint
+    engine = Engine(path, device="cuda", page_size=2)
+    ids = [1, 3, 5]
+    actual = engine.model.batch(ids, [0, 1, 2], [[2, 0]] * 3)
+    expected = reference(torch.tensor([ids])).logits[0].detach()
+    torch.testing.assert_close(actual.float().cpu(), expected, atol=0.006, rtol=0.03)

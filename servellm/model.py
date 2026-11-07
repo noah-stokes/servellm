@@ -5,6 +5,7 @@ import torch
 import torch.nn.functional as F
 from safetensors.torch import load_file
 
+from .cuda import reference_attention
 from .native import cpu_attention
 
 
@@ -16,6 +17,7 @@ class Decoder:
             raise ValueError("expected a bias-free Llama checkpoint with standard RoPE")
         self.device = torch.device(device)
         self.dtype = torch.float32 if self.device.type == "cpu" else torch.bfloat16
+        self.attention = cpu_attention if self.device.type == "cpu" else reference_attention
         self.weights = {}
         for shard in sorted(path.glob("*.safetensors")):
             for name, value in load_file(shard).items():
@@ -59,7 +61,7 @@ class Decoder:
             query = self.rope(project("q"), positions)
             keys[slots] = self.rope(project("k"), positions)
             values[slots] = project("v")
-            attended = cpu_attention(query, keys, values, pages, positions, self.page_size)
+            attended = self.attention(query, keys, values, pages, positions, self.page_size)
             x = x + F.linear(attended.flatten(1), weight("self_attn.o_proj"))
             h = self.norm(x, weight("post_attention_layernorm"))
             gate = F.silu(F.linear(h, weight("mlp.gate_proj")))
