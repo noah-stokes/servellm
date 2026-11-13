@@ -10,7 +10,7 @@ from .native import cpu_attention
 
 
 class Decoder:
-    def __init__(self, directory, device="cpu", page_size=16, num_pages=128):
+    def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False):
         path = Path(directory)
         self.config = c = json.loads((path / "config.json").read_text())
         if c["model_type"] != "llama" or c.get("rope_scaling") or c.get("attention_bias") or c.get("mlp_bias"):
@@ -18,6 +18,13 @@ class Decoder:
         self.device = torch.device(device)
         self.dtype = torch.float32 if self.device.type == "cpu" else torch.bfloat16
         self.attention = cpu_attention if self.device.type == "cpu" else reference_attention
+        self.kernels = None
+        if fused:
+            if self.device.type != "cuda":
+                raise ValueError("fused kernels require CUDA")
+            from . import kernels
+            self.kernels = kernels
+            self.attention = kernels.attention
         self.weights = {}
         for shard in sorted(path.glob("*.safetensors")):
             for name, value in load_file(shard).items():
@@ -62,10 +69,17 @@ class Decoder:
             keys[slots] = self.rope(project("k"), positions)
             values[slots] = project("v")
             attended = self.attention(query, keys, values, pages, positions, self.page_size)
-            x = x + F.linear(attended.flatten(1), weight("self_attn.o_proj"))
-            h = self.norm(x, weight("post_attention_layernorm"))
-            gate = F.silu(F.linear(h, weight("mlp.gate_proj")))
-            x = x + F.linear(gate * F.linear(h, weight("mlp.up_proj")), weight("mlp.down_proj"))
+            update = F.linear(attended.flatten(1), weight("self_attn.o_proj"))
+            norm_weight = weight("post_attention_layernorm")
+            gate, up = weight("mlp.gate_proj"), weight("mlp.up_proj")
+            if self.kernels:
+                x, h = self.kernels.residual_norm(x, update, norm_weight, self.config["rms_norm_eps"])
+                hidden = self.kernels.swiglu(h, gate, up)
+            else:
+                x = x + update
+                h = self.norm(x, norm_weight)
+                hidden = F.silu(F.linear(h, gate)) * F.linear(h, up)
+            x = x + F.linear(hidden, weight("mlp.down_proj"))
         h = self.norm(x, self.weights["model.norm.weight"])
         return F.linear(h, self.weights.get("lm_head.weight", self.weights["model.embed_tokens.weight"]))
 

@@ -52,9 +52,10 @@ def test_continuous_batch(checkpoint):
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
-def test_cuda(checkpoint):
+@pytest.mark.parametrize("fused", [False, True])
+def test_cuda(checkpoint, fused):
     path, reference = checkpoint
-    engine = Engine(path, device="cuda", page_size=2)
+    engine = Engine(path, device="cuda", fused=fused, page_size=2)
     ids = [1, 3, 5]
     actual = engine.model.batch(ids, [0, 1, 2], [[2, 0]] * 3)
     expected = reference(torch.tensor([ids])).logits[0].detach()
