@@ -6,11 +6,12 @@ import torch.nn.functional as F
 from safetensors.torch import load_file
 
 from .cuda import reference_attention
+from .graphs import DecodeGraphs
 from .native import cpu_attention
 
 
 class Decoder:
-    def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False):
+    def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False, graph_sizes=()):
         path = Path(directory)
         self.config = c = json.loads((path / "config.json").read_text())
         if c["model_type"] != "llama" or c.get("rope_scaling") or c.get("attention_bias") or c.get("mlp_bias"):
@@ -18,6 +19,9 @@ class Decoder:
         self.device = torch.device(device)
         self.dtype = torch.float32 if self.device.type == "cpu" else torch.bfloat16
         self.attention = cpu_attention if self.device.type == "cpu" else reference_attention
+        self.graphs = DecodeGraphs(graph_sizes)
+        if graph_sizes and self.device.type != "cuda":
+            raise ValueError("CUDA Graphs require CUDA")
         self.kernels = None
         if fused:
             if self.device.type != "cuda":
@@ -83,9 +87,12 @@ class Decoder:
         h = self.norm(x, self.weights["model.norm.weight"])
         return F.linear(h, self.weights.get("lm_head.weight", self.weights["model.embed_tokens.weight"]))
 
-    def batch(self, tokens, positions, pages):
+    def batch(self, tokens, positions, pages, decode=False):
         device = self.device
-        width = max(map(len, pages))
+        capture = decode and len(tokens) in self.graphs.sizes
+        width = (self.limit + self.page_size - 1) // self.page_size if capture else max(map(len, pages))
         padded = [p + [0] * (width - len(p)) for p in pages]
         inputs = [torch.tensor(v, dtype=torch.long, device=device) for v in (tokens, positions, padded)]
+        if capture:
+            return self.graphs.run(self.forward, inputs)
         return self.forward(*inputs)

@@ -60,3 +60,13 @@ def test_cuda(checkpoint, fused):
     actual = engine.model.batch(ids, [0, 1, 2], [[2, 0]] * 3)
     expected = reference(torch.tensor([ids])).logits[0].detach()
     torch.testing.assert_close(actual.float().cpu(), expected, atol=0.006, rtol=0.03)
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="requires CUDA")
+def test_graph_page_reuse(checkpoint):
+    path, _ = checkpoint
+    eager = Engine(path, device="cuda", page_size=2)
+    graph = Engine(path, device="cuda", page_size=2, graph_sizes=[1])
+    for prompt in ([1, 2], [5, 7, 3]):
+        assert graph.generate(prompt, 5) == eager.generate(prompt, 5)
+    assert 1 in graph.model.graphs.entries

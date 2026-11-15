@@ -78,7 +78,8 @@ class Engine:
             chunks.append((key, end, len(tokens) - 1))
         if not tokens:
             return []
-        next_ids = self.model.batch(tokens, positions, tables).argmax(-1).tolist()
+        decode = all(self.active[key].output for key, _, _ in chunks)
+        next_ids = self.model.batch(tokens, positions, tables, decode=decode).argmax(-1).tolist()
         events = []
         for key, end, row in chunks:
             req = self.active[key]
