@@ -70,3 +70,17 @@ def test_graph_page_reuse(checkpoint):
     for prompt in ([1, 2], [5, 7, 3]):
         assert graph.generate(prompt, 5) == eager.generate(prompt, 5)
     assert 1 in graph.model.graphs.entries
+
+
+def test_speculation(checkpoint):
+    from servellm.speculative import speculate
+    path, _ = checkpoint
+    engine = Engine(path, page_size=2)
+    draft = Engine(path, page_size=2).model
+    prompt = [1, 7, 9]
+    expected = engine.generate(prompt, 12)
+    tokens, (accepted, proposed) = speculate(engine.model, draft, prompt, 12, 3)
+    assert tokens == expected and accepted == proposed > 0
+    draft.weights["lm_head.weight"].zero_()
+    tokens, (accepted, proposed) = speculate(engine.model, draft, prompt, 12, 3)
+    assert tokens == expected and accepted < proposed

@@ -23,10 +23,19 @@ class Token:
 
 
 class Engine:
-    def __init__(self, directory, step_tokens=128, **options):
+    def __init__(self, directory, step_tokens=128, draft_directory=None, proposal_window=4, **options):
         if step_tokens < 1:
             raise ValueError("step_tokens must be positive")
         self.model = Decoder(directory, **options)
+        self.draft = None
+        self.proposal_window = proposal_window
+        self.speculation_stats = (0, 0)
+        if draft_directory:
+            from .speculative import check_tokenizers
+            check_tokenizers(directory, draft_directory)
+            if proposal_window < 1:
+                raise ValueError("proposal_window must be positive")
+            self.draft = Decoder(draft_directory, **options)
         self.step_tokens = step_tokens
         self.free = list(range(self.model.num_pages))
         self.waiting = deque()
@@ -99,6 +108,15 @@ class Engine:
         if self.active or self.waiting:
             raise RuntimeError("use step() to drain outstanding requests first")
         self.submit(prompt, max_new_tokens)
+        if self.draft:
+            from .speculative import speculate
+            _, request = self.waiting.pop()
+            if len(request.prompt) + request.budget - 1 > self.draft.limit:
+                raise ValueError("generation exceeds draft context")
+            tokens, self.speculation_stats = speculate(
+                self.model, self.draft, request.prompt, request.budget, self.proposal_window
+            )
+            return tokens
         output = []
         while self.active or self.waiting:
             output.extend(event.token_id for event in self.step())
