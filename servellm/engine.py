@@ -27,6 +27,7 @@ class Engine:
         if step_tokens < 1:
             raise ValueError("step_tokens must be positive")
         self.model = Decoder(directory, **options)
+        self.speculative = bool(draft_directory)
         self.draft = None
         self.proposal_window = proposal_window
         self.speculation_stats = (0, 0)
@@ -35,7 +36,12 @@ class Engine:
             check_tokenizers(directory, draft_directory)
             if proposal_window < 1:
                 raise ValueError("proposal_window must be positive")
-            self.draft = Decoder(draft_directory, **options)
+            import json
+            from pathlib import Path
+            config = json.loads((Path(draft_directory) / "config.json").read_text())
+            self.draft_limit = min(self.model.limit, config["max_position_embeddings"])
+            if self.model.parallel.rank == 0:
+                self.draft = Decoder(draft_directory, **{**options, "tp_size": 1})
         self.step_tokens = step_tokens
         self.free = list(range(self.model.num_pages))
         self.waiting = deque()
@@ -108,10 +114,10 @@ class Engine:
         if self.active or self.waiting:
             raise RuntimeError("use step() to drain outstanding requests first")
         self.submit(prompt, max_new_tokens)
-        if self.draft:
+        if self.speculative:
             from .speculative import speculate
             _, request = self.waiting.pop()
-            if len(request.prompt) + request.budget - 1 > self.draft.limit:
+            if len(request.prompt) + request.budget - 1 > self.draft_limit:
                 raise ValueError("generation exceeds draft context")
             tokens, self.speculation_stats = speculate(
                 self.model, self.draft, request.prompt, request.budget, self.proposal_window

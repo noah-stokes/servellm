@@ -6,16 +6,20 @@ import torch.nn.functional as F
 from safetensors.torch import load_file
 
 from .cuda import reference_attention
+from .parallel import Parallel
 from .graphs import DecodeGraphs
 from .native import cpu_attention
 
 
 class Decoder:
-    def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False, graph_sizes=()):
+    def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False, graph_sizes=(), tp_size=1):
         path = Path(directory)
         self.config = c = json.loads((path / "config.json").read_text())
         if c["model_type"] != "llama" or c.get("rope_scaling") or c.get("attention_bias") or c.get("mlp_bias"):
             raise ValueError("expected a bias-free Llama checkpoint with standard RoPE")
+        if tp_size > 1 and torch.device(device).type != "cuda":
+            raise ValueError("tensor parallelism requires CUDA")
+        self.parallel = Parallel(tp_size)
         self.device = torch.device(device)
         self.dtype = torch.float32 if self.device.type == "cpu" else torch.bfloat16
         self.attention = cpu_attention if self.device.type == "cpu" else reference_attention
@@ -32,10 +36,14 @@ class Decoder:
         self.weights = {}
         for shard in sorted(path.glob("*.safetensors")):
             for name, value in load_file(shard).items():
-                self.weights[name] = value.to(self.device, self.dtype)
+                self.weights[name] = self.parallel.shard(name, value).to(self.device, self.dtype)
         self.heads = c["num_attention_heads"]
         self.kv_heads = c.get("num_key_value_heads", self.heads)
         self.width = c.get("head_dim") or c["hidden_size"] // self.heads
+        if self.heads % tp_size or self.kv_heads % tp_size:
+            raise ValueError("attention heads must divide evenly across ranks")
+        self.heads //= tp_size
+        self.kv_heads //= tp_size
         self.page_size = page_size
         self.num_pages = num_pages
         self.limit = min(page_size * num_pages, c["max_position_embeddings"])
@@ -73,7 +81,7 @@ class Decoder:
             keys[slots] = self.rope(project("k"), positions)
             values[slots] = project("v")
             attended = self.attention(query, keys, values, pages, positions, self.page_size)
-            update = F.linear(attended.flatten(1), weight("self_attn.o_proj"))
+            update = self.parallel.reduce(F.linear(attended.flatten(1), weight("self_attn.o_proj")))
             norm_weight = weight("post_attention_layernorm")
             gate, up = weight("mlp.gate_proj"), weight("mlp.up_proj")
             if self.kernels:
@@ -83,7 +91,7 @@ class Decoder:
                 x = x + update
                 h = self.norm(x, norm_weight)
                 hidden = F.silu(F.linear(h, gate)) * F.linear(h, up)
-            x = x + F.linear(hidden, weight("mlp.down_proj"))
+            x = x + self.parallel.reduce(F.linear(hidden, weight("mlp.down_proj")))
         h = self.norm(x, self.weights["model.norm.weight"])
         return F.linear(h, self.weights.get("lm_head.weight", self.weights["model.embed_tokens.weight"]))
 

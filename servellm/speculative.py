@@ -21,13 +21,15 @@ def speculate(target, draft, prompt, budget, window):
     while len(prefix) < len(prompt) + budget:
         remaining = len(prompt) + budget - len(prefix)
         trial = prefix.copy()
-        for _ in range(min(window, remaining - 1)):
+        count = min(window, remaining - 1)
+        for _ in range(count if target.parallel.rank == 0 else 0):
             logits = block(draft, trial[draft_cursor:], draft_cursor, pages)
             draft_cursor = len(trial)
             trial.append(logits[-1].argmax().item())
             if trial[-1] == stop:
                 break
-        proposals = trial[len(prefix):]
+        proposals = target.parallel.share_proposals(trial[len(prefix):], count, target.device)
+        trial = prefix + proposals
         proposed_count += len(proposals)
         logits = block(target, trial[target_cursor:], target_cursor, pages)
         verified = logits[len(prefix) - 1 - target_cursor:].argmax(-1).tolist()
