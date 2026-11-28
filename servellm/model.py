@@ -13,6 +13,10 @@ from .native import cpu_attention
 
 class Decoder:
     def __init__(self, directory, device="cpu", page_size=16, num_pages=128, fused=False, graph_sizes=(), tp_size=1):
+        if min(page_size, num_pages, tp_size) < 1:
+            raise ValueError("page_size, num_pages and tp_size must be positive")
+        if torch.device(device).type not in {"cpu", "cuda"}:
+            raise ValueError("device must be cpu or cuda")
         path = Path(directory)
         self.config = c = json.loads((path / "config.json").read_text())
         if c["model_type"] != "llama" or c.get("rope_scaling") or c.get("attention_bias") or c.get("mlp_bias"):
@@ -40,6 +44,8 @@ class Decoder:
         self.heads = c["num_attention_heads"]
         self.kv_heads = c.get("num_key_value_heads", self.heads)
         self.width = c.get("head_dim") or c["hidden_size"] // self.heads
+        if self.heads < 1 or self.kv_heads < 1 or self.heads % self.kv_heads or self.width % 2:
+            raise ValueError("invalid attention configuration")
         if self.heads % tp_size or self.kv_heads % tp_size:
             raise ValueError("attention heads must divide evenly across ranks")
         self.heads //= tp_size
@@ -48,7 +54,7 @@ class Decoder:
         self.num_pages = num_pages
         self.limit = min(page_size * num_pages, c["max_position_embeddings"])
         shape = (c["num_hidden_layers"], 2, num_pages * page_size, self.kv_heads, self.width)
-        self.cache = torch.empty(shape, dtype=self.dtype, device=self.device)
+        self.cache = torch.zeros(shape, dtype=self.dtype, device=self.device)
         bands = torch.arange(0, self.width, 2, device=self.device).float() / self.width
         angles = torch.outer(torch.arange(self.limit, device=self.device), c.get("rope_theta", 10000.) ** -bands)
         angles = torch.cat([angles, angles], dim=-1)

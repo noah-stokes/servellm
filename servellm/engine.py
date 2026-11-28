@@ -1,8 +1,12 @@
+import json
+from pathlib import Path
+from operator import index
 from collections import deque
 from dataclasses import dataclass, field
 from itertools import count
 
 from .model import Decoder
+from .speculative import check_tokenizers, speculate
 
 
 @dataclass
@@ -32,12 +36,9 @@ class Engine:
         self.proposal_window = proposal_window
         self.speculation_stats = (0, 0)
         if draft_directory:
-            from .speculative import check_tokenizers
             check_tokenizers(directory, draft_directory)
             if proposal_window < 1:
                 raise ValueError("proposal_window must be positive")
-            import json
-            from pathlib import Path
             config = json.loads((Path(draft_directory) / "config.json").read_text())
             self.draft_limit = min(self.model.limit, config["max_position_embeddings"])
             if self.model.parallel.rank == 0:
@@ -50,7 +51,8 @@ class Engine:
         self.reserved = 0
 
     def submit(self, prompt, max_new_tokens=32):
-        prompt = list(prompt)
+        prompt = [index(token) for token in prompt]
+        max_new_tokens = index(max_new_tokens)
         if not prompt or max_new_tokens < 1 or len(prompt) + max_new_tokens - 1 > self.model.limit:
             raise ValueError("prompt and generation budget must fit the context")
         if any(t < 0 or t >= self.model.config["vocab_size"] for t in prompt):
@@ -115,7 +117,6 @@ class Engine:
             raise RuntimeError("use step() to drain outstanding requests first")
         self.submit(prompt, max_new_tokens)
         if self.speculative:
-            from .speculative import speculate
             _, request = self.waiting.pop()
             if len(request.prompt) + request.budget - 1 > self.draft_limit:
                 raise ValueError("generation exceeds draft context")
