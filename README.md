@@ -32,7 +32,7 @@ The allocator reserves capacity at admission and assigns physical pages as token
 
 ## NVIDIA verification
 
-Use a Linux host with two Ampere-or-newer GPUs, BF16 support, an NVIDIA driver compatible with the PyTorch CUDA build, CUDA Toolkit 12.8, and Nsight Systems and Compute. Install the CUDA 12.8 PyTorch 2.8.0 wheel and its matching Triton and NCCL dependencies before the editable install. Dense projections use PyTorch's CUDA BLAS dispatch. Fused kernels and graph capture are opt-in.
+Use a Linux host with two Ampere-or-newer GPUs, BF16 support, an NVIDIA driver compatible with the PyTorch CUDA build, CUDA Toolkit 12.8, and Nsight Systems and Compute. Install the CUDA 12.8 PyTorch 2.8.0 wheel and its matching Triton and NCCL dependencies before the editable install. Set TORCH_BLAS_PREFER_CUBLASLT=1 to prefer cuBLASLt for dense projections. Fused kernels and graph capture are opt-in.
 
 ```sh
 python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
@@ -41,7 +41,7 @@ cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSERVELLM_CUDA=ON
 cmake --build build
 python -m pytest -q
 hf download HuggingFaceTB/SmolLM2-1.7B-Instruct --revision 31b70e2e869a7173562077fd711b654946d38674 --local-dir /tmp/smol-target --include '*.safetensors' '*.json' '*.txt' '*.model'
-torchrun --standalone --nproc-per-node=2 -m tests.tp_check /tmp/smol-target
+torchrun --standalone --nproc-per-node=2 -m tests.tp_check /tmp/smol-target /tmp/smol-draft
 torchrun --standalone --nproc-per-node=2 --no-python servellm generate /tmp/smol-target "Once upon a time" --device cuda --tp-size 2 --fused --draft /tmp/smol-draft
 ```
 
@@ -52,6 +52,8 @@ Both ranks must receive the same requests in the same order. The target shards a
 Use dedicated GPUs. Run each engine separately on the same devices. The harness generates identical seeded prompt IDs, forces fixed output lengths, warms up once, and records five runs. The workload digest should match across reports. Latencies measure offline token delivery from submission. Device memory is sampled every 100 ms across the host and includes allocations from other processes.
 
 ```sh
+export TORCH_BLAS_PREFER_CUBLASLT=1
+python -m benchmarks.kernels
 python -m benchmarks.run servellm /tmp/smol-target --output results/eager.json
 python -m benchmarks.run servellm /tmp/smol-target --fused --graph-sizes 8 --output results/fused.json
 torchrun --standalone --nproc-per-node=2 -m benchmarks.run servellm /tmp/smol-target --tp-size 2 --fused --output results/tp2.json
