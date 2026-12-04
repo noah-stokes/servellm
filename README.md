@@ -1,6 +1,6 @@
 # ServeLLM
 
-An offline greedy inference engine for bias-free Llama checkpoints. Python runs the decoder and request scheduler, PyTorch runs dense projections, and a C++20 kernel implements paged attention on CPU. Linux CUDA builds add a BF16 attention kernel, Triton projections and normalization, decode graphs, and NCCL tensor parallelism.
+An offline greedy inference engine for bias-free Llama checkpoints. Python runs the decoder and request scheduler, PyTorch runs CPU projections, and a C++20 kernel implements paged attention on CPU. On GPU, fixed-tile Triton projections keep the attention and MLP reductions consistent across tensor-parallel ranks. Linux CUDA builds add a BF16 attention kernel, Triton projections and normalization, decode graphs, and NCCL tensor parallelism.
 
 ## Build and run
 
@@ -32,7 +32,7 @@ The allocator reserves capacity at admission and assigns physical pages as token
 
 ## NVIDIA verification
 
-Use a Linux host with two Ampere-or-newer GPUs, BF16 support, an NVIDIA driver compatible with the PyTorch CUDA build, CUDA Toolkit 12.8, and Nsight Systems and Compute. Install the CUDA 12.8 PyTorch 2.8.0 wheel and its matching Triton and NCCL dependencies before the editable install. Set TORCH_BLAS_PREFER_CUBLASLT=1 to prefer cuBLASLt for dense projections. Fused kernels and graph capture are opt-in.
+Use a Linux host with two Ampere-or-newer GPUs, BF16 support, an NVIDIA driver compatible with the PyTorch CUDA build, CUDA Toolkit 12.8, and Nsight Systems and Compute. Install the CUDA 12.8 PyTorch 2.8.0 wheel and its matching Triton and NCCL dependencies before the editable install. Set TORCH_BLAS_PREFER_CUBLASLT=1 for the PyTorch BLAS operations in the benchmark environment. Fused attention, fused MLP operations, and graph capture are opt-in.
 
 ```sh
 python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
@@ -42,6 +42,7 @@ cmake --build build
 python -m pytest -q
 hf download HuggingFaceTB/SmolLM2-1.7B-Instruct --revision 31b70e2e869a7173562077fd711b654946d38674 --local-dir /tmp/smol-target --include '*.safetensors' '*.json' '*.txt' '*.model'
 torchrun --standalone --nproc-per-node=2 -m tests.tp_check /tmp/smol-target /tmp/smol-draft
+torchrun --standalone --nproc-per-node=2 -m tests.tp_batch_check /tmp/smol-target
 torchrun --standalone --nproc-per-node=2 --no-python servellm generate /tmp/smol-target "Once upon a time" --device cuda --tp-size 2 --fused --draft /tmp/smol-draft
 ```
 
@@ -76,4 +77,4 @@ nsys profile --trace=cuda,nvtx,osrt -o results/timeline torchrun --standalone --
 ncu --target-processes all --kernel-name regex:paged_attention --launch-count 4 --set full -o results/attention python -m benchmarks.run servellm /tmp/smol-target --fused --repeats 1 --output results/compute.json
 ```
 
-On two NVIDIA A40s, the CUDA build and nine tests passed. The real-checkpoint tensor-parallel logit check failed. See the [A40 benchmark report](benchmarks/reports/a40.md) for measured throughput, token agreement, profiler results, and reproduction settings.
+See the [original A40 benchmark](benchmarks/reports/a40.md) for the vLLM comparison and the [two-GPU follow-up](benchmarks/reports/a40-parity.md) for the corrected projections, regression checks, and updated timings.

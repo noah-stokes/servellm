@@ -1,0 +1,422 @@
+{
+  "original_revision": "97d513f",
+  "corrected_revision": "5a3eacc",
+  "runs": {
+    "before-single": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [
+          8
+        ],
+        "output": "/tmp/bench/results/before-single.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 4167,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 0.8154355268925428,
+          "output_tokens_per_s": 627.8853239950517,
+          "median_ttft_ms": 82.42634194903076,
+          "median_inter_token_ms": 10.64447802491486
+        },
+        {
+          "seconds": 0.8140204108785838,
+          "output_tokens_per_s": 628.9768575303796,
+          "median_ttft_ms": 81.46755443885922,
+          "median_inter_token_ms": 10.650717536918819
+        },
+        {
+          "seconds": 0.8118718808982521,
+          "output_tokens_per_s": 630.6413758701989,
+          "median_ttft_ms": 81.03649143595248,
+          "median_inter_token_ms": 10.604072944261134
+        },
+        {
+          "seconds": 0.8101055950392038,
+          "output_tokens_per_s": 632.0163730942046,
+          "median_ttft_ms": 80.04875248298049,
+          "median_inter_token_ms": 10.625041904859245
+        },
+        {
+          "seconds": 0.8109985641203821,
+          "output_tokens_per_s": 631.3204765723856,
+          "median_ttft_ms": 80.10802452918142,
+          "median_inter_token_ms": 10.622251429595053
+        }
+      ]
+    },
+    "before-dual": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [
+          8
+        ],
+        "output": "/tmp/bench/results/before-dual.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 2385,
+        "1": 2385
+      },
+      "runs": [
+        {
+          "seconds": 0.6582010721322149,
+          "output_tokens_per_s": 777.877797040648,
+          "median_ttft_ms": 100.22010200191289,
+          "median_inter_token_ms": 7.6236119493842125
+        },
+        {
+          "seconds": 0.6582420389167964,
+          "output_tokens_per_s": 777.8293845263173,
+          "median_ttft_ms": 98.3471410581842,
+          "median_inter_token_ms": 7.626484497450292
+        },
+        {
+          "seconds": 0.6614737501367927,
+          "output_tokens_per_s": 774.0292035687258,
+          "median_ttft_ms": 101.48378205485642,
+          "median_inter_token_ms": 7.623451994732022
+        },
+        {
+          "seconds": 0.6474541339557618,
+          "output_tokens_per_s": 790.7896067816027,
+          "median_ttft_ms": 98.88776554726064,
+          "median_inter_token_ms": 7.591530564241111
+        },
+        {
+          "seconds": 0.6324187749996781,
+          "output_tokens_per_s": 809.5901327411739,
+          "median_ttft_ms": 84.84431949909776,
+          "median_inter_token_ms": 7.6002528658136725
+        }
+      ]
+    },
+    "verified-single": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [
+          8
+        ],
+        "output": "/tmp/bench/results/verified-single.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 4499,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 0.851022917078808,
+          "output_tokens_per_s": 601.6289217656719,
+          "median_ttft_ms": 104.84914213884622,
+          "median_inter_token_ms": 10.54083846975118
+        },
+        {
+          "seconds": 0.844034168869257,
+          "output_tokens_per_s": 606.610512801775,
+          "median_ttft_ms": 102.5162918958813,
+          "median_inter_token_ms": 10.51211601588875
+        },
+        {
+          "seconds": 0.8508880948647857,
+          "output_tokens_per_s": 601.7242491580067,
+          "median_ttft_ms": 106.08452383894473,
+          "median_inter_token_ms": 10.54139796178788
+        },
+        {
+          "seconds": 0.8491732580587268,
+          "output_tokens_per_s": 602.9393826772997,
+          "median_ttft_ms": 105.13135197106749,
+          "median_inter_token_ms": 10.498912539333105
+        },
+        {
+          "seconds": 0.8435547400731593,
+          "output_tokens_per_s": 606.9552759025402,
+          "median_ttft_ms": 102.97065449412912,
+          "median_inter_token_ms": 10.503376484848559
+        }
+      ]
+    },
+    "verified-dual": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [
+          8
+        ],
+        "output": "/tmp/bench/results/verified-dual.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 2939,
+        "1": 2939
+      },
+      "runs": [
+        {
+          "seconds": 0.8337668338790536,
+          "output_tokens_per_s": 614.0805548932051,
+          "median_ttft_ms": 143.21681042201817,
+          "median_inter_token_ms": 9.227220551110804
+        },
+        {
+          "seconds": 0.8387770419940352,
+          "output_tokens_per_s": 610.4125105556251,
+          "median_ttft_ms": 144.57755838520825,
+          "median_inter_token_ms": 9.23156552016735
+        },
+        {
+          "seconds": 0.8246134340297431,
+          "output_tokens_per_s": 620.8969910882298,
+          "median_ttft_ms": 138.92940199002624,
+          "median_inter_token_ms": 9.192844154313207
+        },
+        {
+          "seconds": 0.8200609139166772,
+          "output_tokens_per_s": 624.3438643534986,
+          "median_ttft_ms": 132.49380490742624,
+          "median_inter_token_ms": 9.219322470016778
+        },
+        {
+          "seconds": 0.8239484019577503,
+          "output_tokens_per_s": 621.3981346203932,
+          "median_ttft_ms": 136.90635142847896,
+          "median_inter_token_ms": 9.207220515236259
+        }
+      ]
+    },
+    "reference-vllm-single": {
+      "configuration": {
+        "backend": "vllm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [],
+        "output": "/tmp/bench/results/reference-vllm-single.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 41575,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 0.5880172098986804,
+          "output_tokens_per_s": 870.7228145384065,
+          "median_ttft_ms": 50.44140201061964,
+          "median_inter_token_ms": 8.499090559780598
+        },
+        {
+          "seconds": 0.5870187089312822,
+          "output_tokens_per_s": 872.203887559461,
+          "median_ttft_ms": 50.75228086207062,
+          "median_inter_token_ms": 8.478267583996058
+        },
+        {
+          "seconds": 0.5893520200625062,
+          "output_tokens_per_s": 868.7507339767797,
+          "median_ttft_ms": 50.908934557810426,
+          "median_inter_token_ms": 8.497436414472759
+        },
+        {
+          "seconds": 0.5894828799646348,
+          "output_tokens_per_s": 868.557879120623,
+          "median_ttft_ms": 51.11971532460302,
+          "median_inter_token_ms": 8.51354654878378
+        },
+        {
+          "seconds": 0.5887453379109502,
+          "output_tokens_per_s": 869.6459522154922,
+          "median_ttft_ms": 50.90131890028715,
+          "median_inter_token_ms": 8.504825877025723
+        }
+      ]
+    },
+    "reference-vllm-dual": {
+      "configuration": {
+        "backend": "vllm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "disable_custom_all_reduce": true,
+        "graph_sizes": [],
+        "output": "/tmp/bench/results/reference-vllm-dual.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 41597,
+        "1": 41597
+      },
+      "runs": [
+        {
+          "seconds": 0.4697572449222207,
+          "output_tokens_per_s": 1089.9246483889217,
+          "median_ttft_ms": 63.60040092840791,
+          "median_inter_token_ms": 6.44305651076138
+        },
+        {
+          "seconds": 0.46898453612811863,
+          "output_tokens_per_s": 1091.720431183109,
+          "median_ttft_ms": 63.5494920425117,
+          "median_inter_token_ms": 6.42818259075284
+        },
+        {
+          "seconds": 0.4785972130484879,
+          "output_tokens_per_s": 1069.793107943,
+          "median_ttft_ms": 64.02411800809205,
+          "median_inter_token_ms": 6.565601448528469
+        },
+        {
+          "seconds": 0.47696258686482906,
+          "output_tokens_per_s": 1073.459458037325,
+          "median_ttft_ms": 63.91796190291643,
+          "median_inter_token_ms": 6.563966395333409
+        },
+        {
+          "seconds": 0.48287400091066957,
+          "output_tokens_per_s": 1060.3180105667332,
+          "median_ttft_ms": 64.14864549878985,
+          "median_inter_token_ms": 6.577672436833382
+        }
+      ]
+    }
+  },
+  "nsight_systems_kernel_summary_name_count_ms": [
+    [
+      "_swiglu",
+      192,
+      31.205
+    ],
+    [
+      "_projection",
+      576,
+      25.851
+    ],
+    [
+      "elementwise_kernel",
+      1377,
+      3.343
+    ],
+    [
+      "index_elementwise_kernel",
+      1063,
+      3.23
+    ],
+    [
+      "ampere_bf16_s16816gemm_bf16_64x64_ldg8_f2f_stages_64x6_tn",
+      7,
+      2.518
+    ],
+    [
+      "vectorized_elementwise_kernel",
+      1583,
+      2.397
+    ],
+    [
+      "CatArrayBatchedCopy",
+      384,
+      1.289
+    ],
+    [
+      "paged_attention",
+      192,
+      0.929
+    ],
+    [
+      "reduce_kernel",
+      208,
+      0.872
+    ],
+    [
+      "unrolled_elementwise_kernel",
+      200,
+      0.684
+    ],
+    [
+      "_norm",
+      192,
+      0.496
+    ],
+    [
+      "Kernel2",
+      1,
+      0.368
+    ],
+    [
+      "vectorized_gather_kernel",
+      97,
+      0.161
+    ],
+    [
+      "_scatter_gather_elementwise_kernel",
+      8,
+      0.02
+    ]
+  ]
+}
