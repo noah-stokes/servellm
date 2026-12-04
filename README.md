@@ -63,7 +63,7 @@ python -m benchmarks.run servellm /tmp/smol-target --concurrency 1 --draft /tmp/
 Install vLLM 0.10.2 in a separate Python 3.12 environment and run from the same checkout. Use a single launcher process for vLLM at both tensor-parallel sizes.
 
 ```sh
-python -m pip install vllm==0.10.2
+python -m pip install vllm==0.10.2 transformers==4.55.4
 python -m benchmarks.run vllm /tmp/smol-target --output results/vllm.json
 python -m benchmarks.run vllm /tmp/smol-target --tp-size 2 --output results/vllm-tp2.json
 ```
@@ -76,4 +76,4 @@ nsys profile --trace=cuda,nvtx,osrt -o results/timeline torchrun --standalone --
 ncu --target-processes all --kernel-name regex:paged_attention --launch-count 4 --set full -o results/attention python -m benchmarks.run servellm /tmp/smol-target --fused --repeats 1 --output results/compute.json
 ```
 
-Local verification uses a deterministic two-layer Llama checkpoint and Transformers reference logits. CUDA compilation, GPU parity, Nsight traces, and vLLM measurements require the Linux verification run. No measured GPU speedup is available yet.
+On two NVIDIA A40s, the CUDA build and nine tests passed. The real-checkpoint tensor-parallel logit check failed. See the [A40 benchmark report](benchmarks/reports/a40.md) for measured throughput, token agreement, profiler results, and reproduction settings.

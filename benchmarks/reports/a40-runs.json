@@ -1,0 +1,546 @@
+{
+  "engine_revision": "40b13ec51b5281874e549d1acb0d806d203daa28",
+  "hardware": "2 NVIDIA A40, PCIe PIX, driver 595.112.07",
+  "runs": {
+    "eager": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "graph_sizes": [],
+        "output": "results/eager.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 4231,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 1.5090111159952357,
+          "output_tokens_per_s": 339.2950486400635,
+          "median_ttft_ms": 110.58182150009088,
+          "median_inter_token_ms": 20.64014450297691
+        },
+        {
+          "seconds": 1.3034760570153594,
+          "output_tokens_per_s": 392.79586091696575,
+          "median_ttft_ms": 111.05990150826983,
+          "median_inter_token_ms": 17.56415399722755
+        },
+        {
+          "seconds": 1.4088918989873491,
+          "output_tokens_per_s": 363.40616364392724,
+          "median_ttft_ms": 109.71980448812246,
+          "median_inter_token_ms": 20.313916524173692
+        },
+        {
+          "seconds": 1.3038239100133069,
+          "output_tokens_per_s": 392.6910651567776,
+          "median_ttft_ms": 110.98823649808764,
+          "median_inter_token_ms": 17.54283648915589
+        },
+        {
+          "seconds": 1.2972748010070063,
+          "output_tokens_per_s": 394.6735106567716,
+          "median_ttft_ms": 110.55892697186209,
+          "median_inter_token_ms": 17.504560004454106
+        }
+      ]
+    },
+    "fused": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "graph_sizes": [],
+        "output": "results/fused.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 4359,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 1.041192006028723,
+          "output_tokens_per_s": 491.7440750941336,
+          "median_ttft_ms": 79.08396751736291,
+          "median_inter_token_ms": 14.26423600059934
+        },
+        {
+          "seconds": 1.0392995860311203,
+          "output_tokens_per_s": 492.6394726618018,
+          "median_ttft_ms": 78.97813501767814,
+          "median_inter_token_ms": 14.266057492932305
+        },
+        {
+          "seconds": 1.0372727059875615,
+          "output_tokens_per_s": 493.6021135469265,
+          "median_ttft_ms": 79.46569347404875,
+          "median_inter_token_ms": 14.209230983396992
+        },
+        {
+          "seconds": 1.0351623299648054,
+          "output_tokens_per_s": 494.6084156843377,
+          "median_ttft_ms": 78.96869949763641,
+          "median_inter_token_ms": 14.150742994388565
+        },
+        {
+          "seconds": 1.0321290830033831,
+          "output_tokens_per_s": 496.06198336174754,
+          "median_ttft_ms": 78.9508489833679,
+          "median_inter_token_ms": 14.112591976299882
+        }
+      ]
+    },
+    "graphs": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "graph_sizes": [
+          8
+        ],
+        "output": "results/graphs.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 4167,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 1.3250178800080903,
+          "output_tokens_per_s": 386.4098799911091,
+          "median_ttft_ms": 596.3066839904059,
+          "median_inter_token_ms": 10.614031518343836
+        },
+        {
+          "seconds": 0.8083929370041005,
+          "output_tokens_per_s": 633.3553604481863,
+          "median_ttft_ms": 79.61722050094977,
+          "median_inter_token_ms": 10.606013995129615
+        },
+        {
+          "seconds": 0.8093790939892642,
+          "output_tokens_per_s": 632.5836728453864,
+          "median_ttft_ms": 79.66325001325458,
+          "median_inter_token_ms": 10.612261481583118
+        },
+        {
+          "seconds": 0.8092232930357568,
+          "output_tokens_per_s": 632.7054651124291,
+          "median_ttft_ms": 79.54003452323377,
+          "median_inter_token_ms": 10.624455491779372
+        },
+        {
+          "seconds": 0.808109964011237,
+          "output_tokens_per_s": 633.57714024286,
+          "median_ttft_ms": 79.87821850110777,
+          "median_inter_token_ms": 10.587466473225504
+        }
+      ]
+    },
+    "tp2": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [],
+        "output": "results/tp2.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 2595,
+        "1": 2595
+      },
+      "runs": [
+        {
+          "seconds": 1.5713128289789893,
+          "output_tokens_per_s": 325.8421814914401,
+          "median_ttft_ms": 97.95332350768149,
+          "median_inter_token_ms": 21.30504252272658
+        },
+        {
+          "seconds": 1.4205335429869592,
+          "output_tokens_per_s": 360.4279550649796,
+          "median_ttft_ms": 119.58885897183791,
+          "median_inter_token_ms": 18.614425498526543
+        },
+        {
+          "seconds": 1.3820885479799472,
+          "output_tokens_per_s": 370.4538328953932,
+          "median_ttft_ms": 88.01714048604481,
+          "median_inter_token_ms": 18.845198501367122
+        },
+        {
+          "seconds": 1.4010090380324982,
+          "output_tokens_per_s": 365.4508901091925,
+          "median_ttft_ms": 88.97640352370217,
+          "median_inter_token_ms": 18.945913499919698
+        },
+        {
+          "seconds": 1.4015319059835747,
+          "output_tokens_per_s": 365.314551751632,
+          "median_ttft_ms": 90.52792796865106,
+          "median_inter_token_ms": 18.83921751868911
+        }
+      ]
+    },
+    "tp2-graphs-clean": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": true,
+        "draft": null,
+        "disable_custom_all_reduce": false,
+        "graph_sizes": [
+          8
+        ],
+        "output": "results/tp2-graphs-clean.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 2385,
+        "1": 2385
+      },
+      "runs": [
+        {
+          "seconds": 0.6560432160040364,
+          "output_tokens_per_s": 780.4363912465941,
+          "median_ttft_ms": 99.9226754938718,
+          "median_inter_token_ms": 7.597589021315798
+        },
+        {
+          "seconds": 0.6544154860312119,
+          "output_tokens_per_s": 782.3775734665003,
+          "median_ttft_ms": 98.798268038081,
+          "median_inter_token_ms": 7.6035920064896345
+        },
+        {
+          "seconds": 0.6469505550339818,
+          "output_tokens_per_s": 791.405148378158,
+          "median_ttft_ms": 93.3501940453425,
+          "median_inter_token_ms": 7.6090305228717625
+        },
+        {
+          "seconds": 0.6320447400212288,
+          "output_tokens_per_s": 810.0692365271534,
+          "median_ttft_ms": 84.28352599730715,
+          "median_inter_token_ms": 7.581293990369886
+        },
+        {
+          "seconds": 0.6328019250067882,
+          "output_tokens_per_s": 809.0999407034162,
+          "median_ttft_ms": 86.741659528343,
+          "median_inter_token_ms": 7.616563496412709
+        }
+      ]
+    },
+    "vllm": {
+      "configuration": {
+        "backend": "vllm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "graph_sizes": [],
+        "output": "results/vllm.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 41575,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 0.5833325060084462,
+          "output_tokens_per_s": 877.7155305529752,
+          "median_ttft_ms": 48.53455501142889,
+          "median_inter_token_ms": 8.485403523081914
+        },
+        {
+          "seconds": 0.5870591690181755,
+          "output_tokens_per_s": 872.1437753136403,
+          "median_ttft_ms": 50.40300652035512,
+          "median_inter_token_ms": 8.485022000968456
+        },
+        {
+          "seconds": 0.5885072220116854,
+          "output_tokens_per_s": 869.9978196526426,
+          "median_ttft_ms": 51.73573750653304,
+          "median_inter_token_ms": 8.510293497238308
+        },
+        {
+          "seconds": 0.5852275330107659,
+          "output_tokens_per_s": 874.8733973023467,
+          "median_ttft_ms": 50.31093300203793,
+          "median_inter_token_ms": 8.475051494315267
+        },
+        {
+          "seconds": 0.586769439978525,
+          "output_tokens_per_s": 872.5744135869422,
+          "median_ttft_ms": 50.61347800074145,
+          "median_inter_token_ms": 8.482800476485863
+        }
+      ]
+    },
+    "vllm-tp2": {
+      "configuration": {
+        "backend": "vllm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 2,
+        "concurrency": 8,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "disable_custom_all_reduce": true,
+        "graph_sizes": [],
+        "output": "results/vllm-tp2.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "b8682616e288a7503c3a80ec20ab7aba2c48e9c4bdecd91fde790aa58019cd83",
+      "sampled_device_peak_mib": {
+        "0": 41597,
+        "1": 41597
+      },
+      "runs": [
+        {
+          "seconds": 0.50017824198585,
+          "output_tokens_per_s": 1023.635090497368,
+          "median_ttft_ms": 65.02803097828291,
+          "median_inter_token_ms": 6.901299522724003
+        },
+        {
+          "seconds": 0.5000329490285367,
+          "output_tokens_per_s": 1023.9325248360391,
+          "median_ttft_ms": 65.39643200812861,
+          "median_inter_token_ms": 6.905554502736777
+        },
+        {
+          "seconds": 0.5013485979870893,
+          "output_tokens_per_s": 1021.2455007467379,
+          "median_ttft_ms": 64.83771448256448,
+          "median_inter_token_ms": 6.90690302872099
+        },
+        {
+          "seconds": 0.4966200280468911,
+          "output_tokens_per_s": 1030.9692946005325,
+          "median_ttft_ms": 65.92231802642345,
+          "median_inter_token_ms": 6.806257995776832
+        },
+        {
+          "seconds": 0.5076479050330818,
+          "output_tokens_per_s": 1008.5730580659731,
+          "median_ttft_ms": 65.67577153327875,
+          "median_inter_token_ms": 6.949889531824738
+        }
+      ]
+    },
+    "greedy": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 1,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": null,
+        "graph_sizes": [],
+        "output": "results/greedy.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "d0b5465a74cec7348d751f9d533436f78062874dc50b92f7b8da540863f7c15f",
+      "sampled_device_peak_mib": {
+        "0": 3979,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 1.1252971109934151,
+          "output_tokens_per_s": 56.87386857636259,
+          "median_ttft_ms": 24.33151996228844,
+          "median_inter_token_ms": 17.46102998731658
+        },
+        {
+          "seconds": 1.1310264220228419,
+          "output_tokens_per_s": 56.58576913308173,
+          "median_ttft_ms": 24.279621022287756,
+          "median_inter_token_ms": 17.48342497739941
+        },
+        {
+          "seconds": 1.1283594809938222,
+          "output_tokens_per_s": 56.7195127776397,
+          "median_ttft_ms": 24.315654998645186,
+          "median_inter_token_ms": 17.547332972753793
+        },
+        {
+          "seconds": 1.1293657509959303,
+          "output_tokens_per_s": 56.66897543471781,
+          "median_ttft_ms": 24.311634013429284,
+          "median_inter_token_ms": 17.521614965517074
+        },
+        {
+          "seconds": 1.1224417560151778,
+          "output_tokens_per_s": 57.018548763909834,
+          "median_ttft_ms": 24.298843985889107,
+          "median_inter_token_ms": 17.359404009766877
+        }
+      ]
+    },
+    "draft": {
+      "configuration": {
+        "backend": "servellm",
+        "model": "/tmp/target",
+        "device": "cuda",
+        "tp_size": 1,
+        "concurrency": 1,
+        "prompt_length": 128,
+        "output_length": 64,
+        "repeats": 5,
+        "fused": false,
+        "draft": "/tmp/draft",
+        "graph_sizes": [],
+        "output": "results/draft.json"
+      },
+      "torch": "2.8.0+cu128",
+      "cuda": "12.8",
+      "workload_sha256": "d0b5465a74cec7348d751f9d533436f78062874dc50b92f7b8da540863f7c15f",
+      "sampled_device_peak_mib": {
+        "0": 4377,
+        "1": 3
+      },
+      "runs": [
+        {
+          "seconds": 1.8291693860082887,
+          "output_tokens_per_s": 34.98855846240912,
+          "accepted": 49,
+          "proposed": 57
+        },
+        {
+          "seconds": 1.9304011649801396,
+          "output_tokens_per_s": 33.15373051003026,
+          "accepted": 49,
+          "proposed": 57
+        },
+        {
+          "seconds": 1.7465525289881043,
+          "output_tokens_per_s": 36.64361588773944,
+          "accepted": 49,
+          "proposed": 57
+        },
+        {
+          "seconds": 1.736266712017823,
+          "output_tokens_per_s": 36.860696318724926,
+          "accepted": 49,
+          "proposed": 57
+        },
+        {
+          "seconds": 1.7072343089967035,
+          "output_tokens_per_s": 37.487531537256366,
+          "accepted": 49,
+          "proposed": 57
+        }
+      ]
+    }
+  },
+  "kernel_comparison_ms": [
+    {
+      "kernel": "swiglu",
+      "rows": 1,
+      "baseline_ms": 0.1315775966644287,
+      "fused_ms": 0.162740478515625
+    },
+    {
+      "kernel": "attention",
+      "rows": 1,
+      "baseline_ms": 0.16528192520141602,
+      "fused_ms": 0.0488262414932251
+    },
+    {
+      "kernel": "swiglu",
+      "rows": 8,
+      "baseline_ms": 0.14090815544128418,
+      "fused_ms": 0.1636729621887207
+    },
+    {
+      "kernel": "attention",
+      "rows": 8,
+      "baseline_ms": 0.16558975219726563,
+      "fused_ms": 0.09801024436950684
+    },
+    {
+      "kernel": "swiglu",
+      "rows": 128,
+      "baseline_ms": 0.1691257667541504,
+      "fused_ms": 0.17214208602905273
+    },
+    {
+      "kernel": "attention",
+      "rows": 128,
+      "baseline_ms": 1.4575506591796874,
+      "fused_ms": 1.138402557373047
+    }
+  ]
+}
