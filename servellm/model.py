@@ -41,6 +41,11 @@ class Decoder:
         for shard in sorted(path.glob("*.safetensors")):
             for name, value in load_file(shard).items():
                 self.weights[name] = self.parallel.shard(name, value).to(self.device, self.dtype)
+        self.qkv_weights = []
+        for layer in range(c["num_hidden_layers"]):
+            prefix = f"model.layers.{layer}.self_attn."
+            shards = [self.weights.pop(prefix + name + "_proj.weight") for name in ("q", "k", "v")]
+            self.qkv_weights.append(torch.cat(shards, dim=0))
         self.heads = c["num_attention_heads"]
         self.kv_heads = c.get("num_key_value_heads", self.heads)
         self.width = c.get("head_dim") or c["hidden_size"] // self.heads
@@ -80,14 +85,13 @@ class Decoder:
                 return self.weights[prefix + name + ".weight"]
 
             h = self.norm(x, weight("input_layernorm"))
-            def project(name):
-                return F.linear(h, weight("self_attn." + name + "_proj")).view(len(x), -1, self.width)
-
-            query = self.rope(project("q"), positions)
-            keys[slots] = self.rope(project("k"), positions)
-            values[slots] = project("v")
+            qkv = self.parallel.column_linear(h, self.qkv_weights[layer]).view(len(x), -1, self.width)
+            query, key, value = qkv.split([self.heads, self.kv_heads, self.kv_heads], dim=1)
+            query = self.rope(query, positions)
+            keys[slots] = self.rope(key, positions)
+            values[slots] = value
             attended = self.attention(query, keys, values, pages, positions, self.page_size)
-            update = self.parallel.reduce(F.linear(attended.flatten(1), weight("self_attn.o_proj")))
+            update = self.parallel.row_linear(attended.flatten(1), weight("self_attn.o_proj"))
             norm_weight = weight("post_attention_layernorm")
             gate, up = weight("mlp.gate_proj"), weight("mlp.up_proj")
             if self.kernels:
@@ -96,8 +100,8 @@ class Decoder:
             else:
                 x = x + update
                 h = self.norm(x, norm_weight)
-                hidden = F.silu(F.linear(h, gate)) * F.linear(h, up)
-            x = x + self.parallel.reduce(F.linear(hidden, weight("mlp.down_proj")))
+                hidden = F.silu(self.parallel.column_linear(h, gate)) * self.parallel.column_linear(h, up)
+            x = x + self.parallel.row_linear(hidden, weight("mlp.down_proj"))
         h = self.norm(x, self.weights["model.norm.weight"])
         return F.linear(h, self.weights.get("lm_head.weight", self.weights["model.embed_tokens.weight"]))
 

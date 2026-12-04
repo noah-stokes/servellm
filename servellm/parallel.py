@@ -2,6 +2,7 @@ import os
 
 import torch
 import torch.distributed as dist
+import torch.nn.functional as F
 
 
 class Parallel:
@@ -31,10 +32,22 @@ class Parallel:
             raise ValueError(f"cannot evenly shard {name}")
         return tensor.chunk(self.size, axis)[self.rank].contiguous()
 
-    def reduce(self, value):
-        if self.size > 1:
-            dist.all_reduce(value)
-        return value
+    def column_linear(self, inputs, weight):
+        if inputs.device.type == "cpu":
+            return F.linear(inputs, weight)
+        from .projections import project
+        return project(inputs, weight, inputs.dtype, row_parallel=False)
+
+    def row_linear(self, inputs, weight):
+        if inputs.device.type == "cpu":
+            return F.linear(inputs, weight)
+        from .projections import project
+        dtype = torch.float64 if self.size > 1 else inputs.dtype
+        value = project(inputs.contiguous(), weight, dtype, row_parallel=True)
+        if self.size == 1:
+            return value
+        dist.all_reduce(value)
+        return value.float().to(inputs.dtype)
 
     def share_proposals(self, proposals, count, device):
         if self.size == 1:
