@@ -1,6 +1,7 @@
 import argparse
 from collections import defaultdict
 from contextlib import nullcontext
+import gc
 import hashlib
 import json
 from pathlib import Path
@@ -17,7 +18,8 @@ def make_runner(args, prompts):
         from vllm import EngineArgs, LLMEngine, SamplingParams
         engine = LLMEngine.from_engine_args(EngineArgs(
             model=args.model, dtype="bfloat16", tensor_parallel_size=args.tp_size,
-            enable_prefix_caching=False, max_model_len=args.prompt_length + args.output_length,
+            enable_prefix_caching=False, disable_custom_all_reduce=args.disable_custom_all_reduce,
+            max_model_len=args.prompt_length + args.output_length,
         ))
         params = SamplingParams(temperature=0, max_tokens=args.output_length, ignore_eos=True,
                                 detokenize=False)
@@ -92,11 +94,15 @@ def main():
     parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--fused", action="store_true")
     parser.add_argument("--draft")
+    parser.add_argument("--disable-custom-all-reduce", action="store_true",
+                        help="use NCCL for vLLM tensor-parallel reductions")
     parser.add_argument("--graph-sizes", nargs="+", type=int, default=[])
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if min(args.prompt_length, args.output_length, args.repeats, args.concurrency) < 1:
         parser.error("workload dimensions must be positive")
+    if args.disable_custom_all_reduce and args.backend != "vllm":
+        parser.error("--disable-custom-all-reduce applies to vLLM")
     if args.draft and (args.backend != "servellm" or args.concurrency != 1):
         parser.error("draft benchmarks require ServeLLM and concurrency one")
     if args.backend == "vllm" and (args.fused or args.graph_sizes or args.device != "cuda"):
@@ -132,6 +138,9 @@ def main():
                   "sampled_device_peak_mib": peak, "runs": samples}
         args.output.write_text(json.dumps(report, default=str, indent=2) + "\n")
     if torch.distributed.is_initialized():
+        torch.cuda.synchronize()
+        del run
+        gc.collect()
         torch.distributed.destroy_process_group()
 
 
